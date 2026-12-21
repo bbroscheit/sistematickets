@@ -767,7 +767,8 @@ ticketRouter.get('/download-tickets-excel', async (req, res) => {
             { header: 'Comienzo', key: 'startdate', width: 20 },
             { header: 'Completado', key: 'finishdate', width: 20 },
             { header: 'Terminado', key: 'updatedAt', width: 20 },
-            
+            { header: 'Fecha estimada de finalización', key: 'estimatedfinishdate', width: 25 },
+
             { header: 'Usuario', key: 'username', width: 20 },
             { header: 'Sector', key: 'sectorname', width: 20 }, // Agregar columna para el nombre del sector
             { header: 'Punto de Venta', key: 'salepoint', width: 20 }, // Agregar columna para el nombre del sector
@@ -801,6 +802,7 @@ ticketRouter.get('/download-tickets-excel', async (req, res) => {
                 startdate: formatFechaDDMMAAAA(ticket.startdate),
                 finishdate: formatFechaDDMMAAAA(ticket.finishdate),
                 updatedAt: formatFechaDDMMAAAA(ticket.updatedAt),
+                estimatedfinishdate: formatFechaDDMMAAAA(ticket.estimatedfinishdate),
                 // Agregar más propiedades según las que quieras incluir en el Excel
                 username: ticket.user ? ticket.user.username : 'Usuario no disponible', // Obtener el nombre de usuario del ticket
                 sectorname: ticket.user && ticket.user.sectors && ticket.user.sectors.length > 0 ? ticket.user.sectors.map(s => s.sectorname).join(', ') : 'Sector no disponible', // un usuario puede tener varios sectores
