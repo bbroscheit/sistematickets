@@ -437,7 +437,7 @@ export default function PrimarySearchAppBar() {
 
             {/* boton para descargar el excel con todos los soportes - antes era para Fañaños,
                 ahora solo para bbroscheit */}
-            { user !== null && user.name === "Bbroscheit" ? (
+            { user !== null && (user.name === "Bbroscheit" || user.name === "Amazzeo") ? (
                 <Tooltip title="Descargar Excel">
                 <IconButton
                   size="large"
