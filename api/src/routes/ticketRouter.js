@@ -68,10 +68,8 @@ const getTicketSupervisorCardGeneral = require('./controllers/getTicketSuperviso
 const getTicketSupervisorCardGeneralGerencia = require('./controllers/getTicketSupervisorCardGeneralGerencia')
 const postTicketAndDesarrollo = require('./controllers/postTicketAndDesarrollo')
 const getTicketsUnfinishedByUser = require('./controllers/getTicketUnfinishedByUser')
-const getSuperiorNameForUser = require('./helpers/getSuperiorNameForUser')
+const buildTicketsExcelWorkbook = require('./helpers/buildTicketsExcelWorkbook')
 const sendNotificationPush = require('./controllers/sendNotificacionPush');
-const Excel = require('exceljs');
-const { Ticket, User, Sector, Salepoint } = require('../bd');
 
 
 
@@ -715,101 +713,9 @@ ticketRouter.post('/sendEmailAdvertisement', async (req, res) => {
     res.send('Soporte creado exitosamente');
   });
 
-// createdAt/updatedAt/startdate/finishdate vienen como Date; randomdate viene
-// como string "YYYY-MM-DD" (es DATEONLY) - esta funcion deja todas en el mismo
-// formato dd-mm-aaaa sin horario, parseando el string directo para evitar que
-// se corra un dia por zona horaria
-function formatFechaDDMMAAAA(value) {
-    if (!value) return '';
-    if (typeof value === 'string') {
-        const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (!match) return value;
-        const [, yyyy, mm, dd] = match;
-        return `${dd}-${mm}-${yyyy}`;
-    }
-    const date = new Date(value);
-    if (isNaN(date.getTime())) return '';
-    const dd = String(date.getDate()).padStart(2, '0');
-    const mm = String(date.getMonth() + 1).padStart(2, '0');
-    const yyyy = date.getFullYear();
-    return `${dd}-${mm}-${yyyy}`;
-}
-
 ticketRouter.get('/download-tickets-excel', async (req, res) => {
     try {
-        // Obtener todos los tickets de la base de datos
-        const tickets = await Ticket.findAll({
-                include: {
-                    model: User,
-                    as: 'user',
-                    include: [
-                        { model: Sector, as: 'sectors', through: { attributes: [] } },
-                        { model: Salepoint, as: 'salepoints', through: { attributes: [] } },
-                    ],
-                },
-                order: [['id', 'ASC']]
-                });
-
-        // Crear un nuevo workbook de Excel
-        const workbook = new Excel.Workbook();
-        const worksheet = workbook.addWorksheet('Tickets');
-
-        // Definir encabezados de columna
-        worksheet.columns = [
-            { header: 'ID', key: 'id', width: 10 },
-            { header: 'Estado', key: 'state', width: 20 },
-            { header: 'Desarrollador', key: 'worker', width: 20 },
-            { header: 'Titulo', key: 'subject', width: 20 },
-            { header: 'Detalle', key: 'detail', width: 50 },
-            { header: 'Respuesta', key: 'answer', width: 50 },
-            { header: 'Creado', key: 'createdAt', width: 20 },
-            { header: 'Asignado', key: 'randomdate', width: 20 },
-            { header: 'Comienzo', key: 'startdate', width: 20 },
-            { header: 'Completado', key: 'finishdate', width: 20 },
-            { header: 'Terminado', key: 'updatedAt', width: 20 },
-            { header: 'Fecha estimada de finalización', key: 'estimatedfinishdate', width: 25 },
-
-            { header: 'Usuario', key: 'username', width: 20 },
-            { header: 'Sector', key: 'sectorname', width: 20 }, // Agregar columna para el nombre del sector
-            { header: 'Punto de Venta', key: 'salepoint', width: 20 }, // Agregar columna para el nombre del sector
-            { header: 'Superior', key: 'superior', width: 25 },
-            // Agregar más columnas según las propiedades de Ticket que desees incluir en el Excel
-
-        ];
-
-        // el superior se calcula una sola vez por usuario (no por ticket) para
-        // no repetir la misma consulta decenas de veces si el mismo usuario
-        // creo varios tickets
-        const superiorPorUsuario = {};
-        for (const ticket of tickets) {
-            const userId = ticket.user ? ticket.user.id : null;
-            if (userId && !(userId in superiorPorUsuario)) {
-                superiorPorUsuario[userId] = await getSuperiorNameForUser(userId);
-            }
-        }
-
-        // Agregar filas para cada ticket
-        tickets.forEach(ticket => {
-            worksheet.addRow({
-                id: ticket.id,
-                state: ticket.state,
-                worker: ticket.worker,
-                subject: ticket.subject,
-                detail: ticket.detail,
-                answer: ticket.answer,
-                createdAt: formatFechaDDMMAAAA(ticket.createdAt),
-                randomdate: formatFechaDDMMAAAA(ticket.randomdate),
-                startdate: formatFechaDDMMAAAA(ticket.startdate),
-                finishdate: formatFechaDDMMAAAA(ticket.finishdate),
-                updatedAt: formatFechaDDMMAAAA(ticket.updatedAt),
-                estimatedfinishdate: formatFechaDDMMAAAA(ticket.estimatedfinishdate),
-                // Agregar más propiedades según las que quieras incluir en el Excel
-                username: ticket.user ? ticket.user.username : 'Usuario no disponible', // Obtener el nombre de usuario del ticket
-                sectorname: ticket.user && ticket.user.sectors && ticket.user.sectors.length > 0 ? ticket.user.sectors.map(s => s.sectorname).join(', ') : 'Sector no disponible', // un usuario puede tener varios sectores
-                salepoint: ticket.user && ticket.user.salepoints && ticket.user.salepoints.length > 0 ? ticket.user.salepoints.map(sp => sp.salepoint).join(', ') : 'Punto de venta no disponible', // y varias sucursales
-                superior: ticket.user ? (superiorPorUsuario[ticket.user.id] || 'Sin superior') : 'Sin superior',
-            });
-        });
+        const workbook = await buildTicketsExcelWorkbook();
 
         // Escribir el workbook en un stream
         const stream = await workbook.xlsx.writeBuffer();

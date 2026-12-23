@@ -5,6 +5,7 @@ const express = require ('express');
 const cookieParser = require('cookie-parser');
 const bodyParser = require ('body-parser');
 const morgan = require('morgan');
+const cron = require('node-cron');
 
 require('./bd.js')
 
@@ -26,6 +27,7 @@ const capacitationRouter = require('../src/routes/capacitationRouter.js')
 const platformRouter = require('../src/routes/platformRouter.js')
 const desarrolloRouter = require('../src/routes/desarrolloRouter.js');
 const roleRouter = require('../src/routes/roleRouter.js');
+const exportDailyTicketsExcel = require('./routes/helpers/exportDailyTicketsExcel.js');
 
 
 // const closeTicketByTime = require('./routes/helpers/closeTicketByTime.js');
@@ -37,6 +39,13 @@ const roleRouter = require('../src/routes/roleRouter.js');
 //     console.log('Ejecutando tarea programada todos los dias a las 7 de la mañana');
 //     closeTicketByTime();
 //   });
+
+// genera el excel de soportes y lo deja en la carpeta de red todos los dias
+// a las 8am (pedido del usuario, ver exportDailyTicketsExcel.js)
+cron.schedule('0 8 * * *', () => {
+    console.log('Ejecutando tarea programada: excel diario de soportes a las 8 de la mañana');
+    exportDailyTicketsExcel();
+});
 
 
 const server = express();
