@@ -20,7 +20,7 @@ const sendEmailManagerComplete = async (ticket, managerEmail, workerFind, onlyDe
       subject: `Se resolvió el soporte N° ${ticket.id} de ${ticket.user?.firstname} ${ticket.user?.lastname}`,
       html: ` 
         <p>Buenos días,</p>
-        <p>Le informamos que se ha resuelto el soporte N° <strong>${ticket.id}</strong> de su empleado <strong>${ticket.user?.firstname} ${ticket.user?.lastname}</strong>.</p>
+        <p>Le informamos que se ha resuelto el soporte N° <strong>${ticket.id}</strong> de <strong>${ticket.user?.firstname} ${ticket.user?.lastname}</strong>.</p>
         <p>Título: <strong>${ticket.subject}</strong></p>
         <p>Detalle: <strong>${onlyDetail}</strong></p>
         <p>Puede ver el soporte haciendo click <a href="http://${LOCALHOST}:${PORTFRONT}/soportes/${ticket.id}"><strong>aquí</strong></a>.</p>
